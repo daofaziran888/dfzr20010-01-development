@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class Intake(BaseModel):
@@ -617,6 +617,47 @@ class SummaryInput(Intake):
     )
 
 
+class ClearanceInput(Intake):
+    '赛程主管在清场交接中核对场地和相邻场次，由调度员执行核验清场。'
+    field_1: str = Field(
+        alias='场地名称',
+        min_length=1,
+    )
+    field_2: int | str = Field(
+        alias='前一场次',
+    )
+    field_3: int | str = Field(
+        alias='后一场次',
+    )
+    field_4: str = Field(
+        alias='申请开场时间',
+        min_length=1,
+    )
+    field_5: str | None = Field(
+        alias='清场完成时间',
+        default=None,
+    )
+    field_6: str | None = Field(
+        alias='登记编号',
+        default=None,
+    )
+    field_7: str | None = Field(
+        alias='负责人',
+        default=None,
+    )
+    field_8: str | None = Field(
+        alias='备注说明',
+        default=None,
+    )
+
+    @field_validator('field_2', 'field_3')
+    @classmethod
+    def slot_reference_not_blank(cls, value):
+        if isinstance(value, str) and not value.strip():
+            raise ValueError('场次引用不能为空')
+        return value
+
+
 class LegacyInput(Intake):
     '赛程主管在赛果归档中核对归档类型和关联赛项，由负责人执行归档。'
     field_1: str = Field(
@@ -665,6 +706,7 @@ PAYLOADS = {
     'protest': ProtestInput,
     'award': AwardInput,
     'timeline': TimelineInput,
+    'clearance': ClearanceInput,
     'equipment': EquipmentInput,
     'volunteer': VolunteerInput,
     'media_broadcast': MediaBroadcastInput,
